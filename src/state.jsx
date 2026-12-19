@@ -1,9 +1,9 @@
 import { createContext, useContext, useEffect, useMemo, useState } from 'react';
 import { getData, update, createProfile, resetAll } from './data/api.js';
-import { planDay, lighterSlots } from './engine/schedule.js';
+import { planDay, lighterSlots, PLAN_VERSION } from './engine/schedule.js';
 import { newTrack, updateTrack, playLevel } from './engine/levels.js';
 import { todayKey } from './engine/random.js';
-import { BUILT, byId } from './config/activities.js';
+import { ROTATION, byId } from './config/activities.js';
 
 const Ctx = createContext(null);
 
@@ -32,25 +32,31 @@ export function AppProvider({ children }) {
     return {
       createProfile: (name) => setData(createProfile(name)),
       setSetting: (key, value) => run((d) => { d.settings[key] = value; }),
+      update: (fn) => run(fn),
       resetAll: () => setData(resetAll()),
 
       // Makes sure today has a plan (and keeps it fixed for the rest of the day).
-      ensureDay: () =>
+      ensureDay: () => {
+        const ex = getData().days[date];
+        if (ex?.plan && ex.plan.version === PLAN_VERSION) return;
         run((d) => {
-          if (d.days[date]?.plan) return;
+          const existing = d.days[date];
+          // Keep today's plan, unless it was made by an older planner.
+          if (existing?.plan && existing.plan.version === PLAN_VERSION) return;
           const reroll = d.rerolls?.[date] || 0;
           const plan = planDay({
             profileId: reroll ? `${d.profile.id}#${reroll}` : d.profile.id,
             date,
             startDate: d.profile.startDate,
             history: d.history,
-            bank: BUILT,
+            bank: ROTATION,
             notForMe: d.prefs.notForMe,
             favorites: d.prefs.favorites,
             sessionLength: d.settings.sessionLength,
           });
-          d.days[date] = { plan, lighter: false, done: [] };
-        }),
+          d.days[date] = { plan, lighter: existing?.lighter || false, done: existing?.done || [] };
+        });
+      },
 
       // Developer tools (secret: tap the logo 5 times).
       toggleDev: () => run((d) => { d.settings.dev = !d.settings.dev; }),
@@ -58,6 +64,23 @@ export function AppProvider({ children }) {
         run((d) => {
           d.rerolls = { ...(d.rerolls || {}), [date]: ((d.rerolls || {})[date] || 0) + 1 };
           delete d.days[date];
+        }),
+      // Dev: add or remove any activity from today's workout.
+      addToToday: (activityId) =>
+        run((d) => {
+          const day = d.days[date];
+          if (!day || day.plan.slots.some((s) => s.activityId === activityId)) return;
+          const act = byId[activityId];
+          const slot = { role: act.area === 'relax' ? 'cooldown' : 'main', activityId };
+          const coolAt = day.plan.slots.findIndex((s) => s.role === 'cooldown');
+          if (slot.role === 'main' && coolAt >= 0) day.plan.slots.splice(coolAt, 0, slot);
+          else day.plan.slots.push(slot);
+          day.lighter = false;
+        }),
+      removeFromToday: (activityId) =>
+        run((d) => {
+          const day = d.days[date];
+          if (day) day.plan.slots = day.plan.slots.filter((s) => s.activityId !== activityId);
         }),
       setTrackLevel: (trackId, level) =>
         run((d) => {

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { makePuzzle, prepareWords, judgeWords } from './wordLogic.js';
+import { makePuzzle, loadWords, judgeWords } from './wordLogic.js';
 import { shuffle } from '../engine/random.js';
 
 export const howTo = [
@@ -8,8 +8,6 @@ export const howTo = [
   'Find the number of words shown to finish. Stuck? Tap Hint, or tap I\'m finished at any time.',
 ];
 
-let wordsPromise = null;
-const loadWords = () => (wordsPromise ||= import('../data/words.json').then((m) => prepareWords(m.default)));
 
 export default function WordBuilder({ level, onRound, onFinish, seed }) {
   const [words, setWords] = useState(null);
@@ -50,7 +48,7 @@ function Puzzle({ level, words, onRound, onFinish, seed }) {
       onRound(judgeWords({ found: next.length, target: puzzle.target, hints }));
       setNote({ text: `That's ${puzzle.target}! You can keep going or finish.`, tone: 'good' });
     } else {
-      setNote({ text: `${w.toUpperCase()}: nice!`, tone: 'good' });
+      setNote({ text: `${w.toUpperCase()} (${next.length} of ${puzzle.target})`, tone: 'good' });
     }
   }, [current, found, words, puzzle, reported, hints, onRound]);
 
@@ -97,9 +95,9 @@ function Puzzle({ level, words, onRound, onFinish, seed }) {
           {note.text}
         </p>
         <div aria-live="polite" style={{
-          minHeight: 84, minWidth: 320, padding: '0 20px', borderRadius: 18, border: '3px solid var(--purple-soft)',
+          minHeight: 84, minWidth: 320, padding: '0 20px', borderRadius: 12, border: '2px solid var(--line)',
           background: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center',
-          fontSize: '2.4rem', fontWeight: 600, letterSpacing: '0.12em',
+          fontFamily: 'var(--serif)', fontSize: '2.4rem', fontWeight: 600, letterSpacing: '0.12em',
         }}>
           {current.toUpperCase() || <span className="muted" style={{ fontSize: '1.1rem', letterSpacing: 0, fontWeight: 400 }}>Tap letters below</span>}
         </div>
@@ -109,8 +107,8 @@ function Puzzle({ level, words, onRound, onFinish, seed }) {
               aria-label={`Letter ${l.toUpperCase()}`}
               style={{
                 width: tileSize, height: tileSize, fontSize: tileSize > 70 ? '2.2rem' : '1.8rem', fontWeight: 600,
-                background: picked.includes(i) ? 'var(--purple-wash)' : 'var(--gold)',
-                borderColor: picked.includes(i) ? 'var(--line)' : 'var(--gold-dark)',
+                background: picked.includes(i) ? 'var(--purple-wash)' : '#fff',
+                borderColor: picked.includes(i) ? 'var(--line)' : 'var(--ink)',
                 color: picked.includes(i) ? 'var(--muted)' : 'var(--ink)',
                 opacity: picked.includes(i) ? 0.5 : 1,
               }}>
@@ -135,12 +133,12 @@ function Puzzle({ level, words, onRound, onFinish, seed }) {
         <b style={{ fontSize: '1.1rem' }}>Words found: {found.length} of {puzzle.target}</b>
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 12 }}>
           {found.map((w) => (
-            <span key={w} style={{ padding: '6px 12px', borderRadius: 12, background: 'var(--good-wash)', fontWeight: 500 }}>
+            <span key={w} style={{ padding: '6px 12px', borderRadius: 8, background: 'var(--good-wash)', fontWeight: 700 }}>
               {w.toUpperCase()}
             </span>
           ))}
           {Array.from({ length: Math.max(0, puzzle.target - found.length) }).map((_, i) => (
-            <span key={`e${i}`} style={{ width: 70, height: 36, borderRadius: 12, border: '2px dashed var(--line)' }} />
+            <span key={`e${i}`} style={{ width: 70, height: 36, borderRadius: 8, border: '2px dashed var(--line)' }} />
           ))}
         </div>
         {hinted && <p className="muted" style={{ marginTop: 12, fontSize: '0.95rem' }}>Hint: {hinted.slice(0, 2).toUpperCase()}{'_ '.repeat(hinted.length - 2)}</p>}

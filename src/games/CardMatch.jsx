@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { makeRng, shuffle } from '../engine/random.js';
-import { useSpace, Board, RoundBreak, praise, MAX_ROUNDS, ROUND_TIME_MS } from './shared.jsx';
+import { useSpace, Board, useRounds } from './shared.jsx';
+import { DECK, Shape } from './symbols.jsx';
 
 export const howTo = [
   'Tap a card to turn it over, then tap a second card.',
-  'If the two pictures match, they stay face up. If not, they turn back over. Try to remember where each picture was.',
-  'Find all the pairs to finish the board. There is no timer.',
+  'If the two symbols match exactly, same shape and same color, they stay face up. If not, they turn back over.',
+  'Find every pair to clear the board. There is no timer.',
 ];
 
 // rows × cols for levels 1–20 (level 20 is 12 × 12, 72 pairs).
@@ -13,9 +14,6 @@ const GRIDS = [
   [2, 2], [2, 3], [3, 4], [4, 4], [4, 5], [4, 6], [5, 6], [6, 6], [6, 7], [6, 8],
   [7, 8], [8, 8], [8, 9], [8, 10], [9, 10], [10, 10], [10, 11], [10, 12], [11, 12], [12, 12],
 ];
-
-const PICTURES = [...'🐶🐱🐭🐰🦊🐻🐼🐨🐯🦁🐮🐷🐸🐵🐔🐧🐦🦆🦉🐴🦄🐝🐞🦋🐢🐙🐠🐳🦒🐘🍎🍐🍊🍋🍌🍉🍇🍓🍒🍑🍍🥝🥕🌽🥦🍄🧀🍞🥨🍩🍪🎂🌻🌹🌵🌲🍁⭐🌙🌈⚽🎈🎁🔑⏰📚🎸🚗🚲🏠⛵🎩']
-  .filter((c) => c.trim());
 
 export function gridFor(level) {
   return GRIDS[Math.min(GRIDS.length, Math.max(1, level)) - 1];
@@ -25,7 +23,9 @@ function makeBoard(level, seed) {
   const [rows, cols] = gridFor(level);
   const pairs = (rows * cols) / 2;
   const rng = makeRng(seed);
-  const pics = shuffle(PICTURES, rng).slice(0, pairs);
+  // Small boards use the most distinct symbols; big boards use the whole deck.
+  const pool = pairs <= 12 ? DECK.slice(0, 12) : DECK;
+  const pics = shuffle(pool, rng).slice(0, pairs).map((p) => `${p.shape}|${p.color}`);
   const cards = shuffle([...pics, ...pics], rng).map((pic, i) => ({ id: i, pic }));
   return { rows, cols, pairs, cards };
 }
@@ -37,13 +37,15 @@ export function judge(moves, pairs) {
   return 'hold';
 }
 
-export default function CardMatch({ level, onRound, onFinish, seed }) {
-  const [round, setRound] = useState(0);
-  const [lvl, setLvl] = useState(level);
-  const [phase, setPhase] = useState('play'); // play | break
-  const started = useRef(Date.now());
-  const board = useMemo(() => makeBoard(lvl, `${seed}|cm|${round}`), [lvl, seed, round]);
-  const [open, setOpen] = useState([]); // up to 2 ids being shown
+export default function CardMatch(props) {
+  const r = useRounds(props);
+  if (r.breakScreen) return r.breakScreen;
+  return <CardBoard key={r.key} level={r.lvl} seed={`${props.seed}|cm|${r.round}`} onDone={r.endRound} />;
+}
+
+function CardBoard({ level, seed, onDone }) {
+  const board = useMemo(() => makeBoard(level, seed), [level, seed]);
+  const [open, setOpen] = useState([]);
   const [matched, setMatched] = useState(() => new Set());
   const [moves, setMoves] = useState(0);
   const timer = useRef(null);
@@ -52,9 +54,8 @@ export default function CardMatch({ level, onRound, onFinish, seed }) {
   useEffect(() => () => clearTimeout(timer.current), []);
 
   const tap = (card) => {
-    if (phase !== 'play' || matched.has(card.id) || open.includes(card.id)) return;
+    if (matched.has(card.id) || open.includes(card.id) || matched.size === board.cards.length) return;
     if (open.length === 2) {
-      // A third tap turns the unmatched pair back right away.
       clearTimeout(timer.current);
       setOpen([card.id]);
       return;
@@ -69,66 +70,41 @@ export default function CardMatch({ level, onRound, onFinish, seed }) {
         const done = new Set(matched).add(a.id).add(b.id);
         setMatched(done);
         setOpen([]);
-        if (done.size === board.cards.length) finishBoard(m);
+        if (done.size === board.cards.length) {
+          onDone(judge(m, board.pairs), `${board.pairs} pairs in ${m} turns. A perfect memory needs about ${Math.round(board.pairs * 1.6)}.`);
+        }
       } else {
         timer.current = setTimeout(() => setOpen([]), 1100);
       }
     }
   };
 
-  const finishBoard = (m) => {
-    const outcome = judge(m, board.pairs);
-    const newLevel = onRound(outcome);
-    setLvl(newLevel);
-    const more = round + 1 < MAX_ROUNDS && Date.now() - started.current < ROUND_TIME_MS;
-    if (more) setTimeout(() => setPhase('break'), 500);
-    else setTimeout(() => onFinish({ rounds: round + 1 }), 700);
-  };
-
-  const nextBoard = () => {
-    setRound((r) => r + 1);
-    setOpen([]);
-    setMatched(new Set());
-    setMoves(0);
-    setPhase('play');
-  };
-
-  if (phase === 'break') {
-    const [r, c] = gridFor(lvl);
-    return (
-      <RoundBreak title={praise(round)} detail={`Next board: ${r} × ${c} cards.`}
-        onNext={nextBoard} onStop={() => onFinish({ rounds: round + 1 })} />
-    );
-  }
-
   const gap = board.cols > 8 ? 5 : 10;
   const size = Math.floor(Math.min(
     (Math.min(space.w, 1200) - gap * (board.cols - 1)) / board.cols,
     (space.h - gap * (board.rows - 1)) / board.rows,
-    150,
+    140,
   ));
-  const font = Math.max(18, Math.floor(size * 0.58));
 
   return (
     <>
-      <p className="prompt small">
-        Pairs found: {matched.size / 2} of {board.pairs}
-      </p>
+      <p className="prompt small">{board.rows} × {board.cols} · Pairs found {matched.size / 2} of {board.pairs} · Turns {moves}</p>
       <Board innerRef={ref}>
         <div style={{ display: 'grid', gridTemplateColumns: `repeat(${board.cols}, ${size}px)`, gap }}>
           {board.cards.map((card) => {
             const up = open.includes(card.id) || matched.has(card.id);
             const isMatched = matched.has(card.id);
+            const [shape, color] = card.pic.split('|');
             return (
               <button key={card.id} className="tile" onClick={() => tap(card)}
-                aria-label={up ? card.pic : 'Hidden card'}
+                aria-label={up ? `${color} ${shape}` : 'Hidden card'}
                 style={{
-                  width: size, height: size, fontSize: font, borderRadius: Math.max(8, size * 0.16),
-                  background: up ? (isMatched ? 'var(--good-wash)' : '#fff') : 'var(--purple)',
-                  borderColor: up ? (isMatched ? '#9fd6bd' : 'var(--purple-soft)') : 'var(--purple-dark)',
-                  animation: up && !isMatched ? 'pop 0.25s ease' : undefined,
+                  width: size, height: size, borderRadius: Math.max(6, size * 0.12),
+                  background: up ? (isMatched ? 'var(--good-wash)' : '#fff') : 'var(--ink)',
+                  borderColor: up ? (isMatched ? '#b9dcc9' : 'var(--purple-soft)') : 'var(--ink)',
+                  opacity: isMatched ? 0.75 : 1,
                 }}>
-                {up ? <span aria-hidden="true">{card.pic}</span> : <CardBack size={size} />}
+                {up ? <Shape shape={shape} color={color} size={Math.floor(size * 0.7)} /> : <CardBack size={size} />}
               </button>
             );
           })}
@@ -139,11 +115,11 @@ export default function CardMatch({ level, onRound, onFinish, seed }) {
 }
 
 function CardBack({ size }) {
-  const s = Math.floor(size * 0.42);
+  const s = Math.floor(size * 0.5);
   return (
     <svg width={s} height={s} viewBox="0 0 100 100" aria-hidden="true">
-      <path d="M30 34 h12 a8 8 0 1 1 16 0 h12 v12 a8 8 0 1 1 0 16 v12 h-12 a8 8 0 1 0 -16 0 h-12 v-12 a8 8 0 1 0 0 -16 z"
-        transform="translate(50 50) scale(1.12) translate(-52 -52)" fill="rgba(255,255,255,0.28)" />
+      <rect x="18" y="18" width="64" height="64" rx="6" fill="none" stroke="rgba(233,185,73,0.55)" strokeWidth="3" transform="rotate(45 50 50)" />
+      <circle cx="50" cy="50" r="6" fill="rgba(233,185,73,0.7)" />
     </svg>
   );
 }

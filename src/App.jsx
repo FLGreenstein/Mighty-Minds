@@ -45,7 +45,7 @@ export default function App() {
         </div>
         <nav aria-label="Main">
           <NavBtn to="today" page={page}>Today</NavBtn>
-          <NavBtn to="levels" page={page}>My levels</NavBtn>
+          <NavBtn to="levels" page={page}>My progress</NavBtn>
           <NavBtn to="settings" page={page}>Comfort settings</NavBtn>
         </nav>
       </header>

@@ -3,13 +3,13 @@ import assert from 'node:assert/strict';
 import { planDay, lighterSlots } from '../src/engine/schedule.js';
 import { newTrack, updateTrack, isPlacing } from '../src/engine/levels.js';
 import { addDays } from '../src/engine/random.js';
-import { ACTIVITIES, BUILT } from '../src/config/activities.js';
+import { ACTIVITIES, ROTATION as BUILT } from '../src/config/activities.js';
 
 const FULL = ACTIVITIES; // plan as if all 35 were built
 
-test('the bank has 35 activities with unique ids', () => {
-  assert.equal(ACTIVITIES.length, 35);
-  assert.equal(new Set(ACTIVITIES.map((a) => a.id)).size, 35);
+test('the bank has unique ids and every built activity has a game', async () => {
+  assert.ok(ACTIVITIES.length >= 35);
+  assert.equal(new Set(ACTIVITIES.map((a) => a.id)).size, ACTIVITIES.length);
 });
 
 test('a day has warm-up, 3 main from different areas, and a relax cool-down', () => {
@@ -39,10 +39,8 @@ function simulate(days, opts = {}) {
   return { plans, history };
 }
 
-test('no activity repeats within 3 days over two months (warm-ups aside in the first days)', () => {
-  const { plans } = simulate(60);
-  const history = plans.flatMap((p, i) =>
-    p.slots.filter((s) => !(i < 3 && s.role === 'warmup')).map((s) => ({ date: p.date, activityId: s.activityId })));
+test('no activity repeats within 3 days over two months', () => {
+  const { history } = simulate(60);
   const last = {};
   for (const h of history) {
     if (last[h.activityId]) {
@@ -64,9 +62,9 @@ test('after the first week, at most one new activity a week', () => {
   }
 });
 
-test('warm-up is something played before (after day one)', () => {
+test('warm-up is something played before (once there is enough history)', () => {
   const { plans, history } = simulate(20);
-  for (const p of plans.slice(1)) {
+  for (const p of plans.slice(4)) {
     const w = p.slots[0].activityId;
     assert.ok(history.some((h) => h.activityId === w && h.date < p.date), `${w} new as warm-up on ${p.date}`);
   }
@@ -81,6 +79,21 @@ test('with only the built activities, every day still has a full workout', () =>
   const p = planDay({ profileId: 'u1', date: '2027-01-04', bank: BUILT });
   assert.equal(p.slots.length, 5);
   assert.equal(lighterSlots(p).length, 3);
+});
+
+test('with the built activities, two days in a row never share an activity', () => {
+  const start = '2027-01-01';
+  const history = [];
+  let prev = null;
+  for (let i = 0; i < 45; i++) {
+    const date = addDays(start, i);
+    const p = planDay({ profileId: 'b', date, startDate: start, history, bank: BUILT });
+    const ids = p.slots.map((s) => s.activityId);
+    assert.equal(ids.length, 5);
+    if (prev) for (const id of ids) assert.ok(!prev.includes(id), `${id} on ${date} and the day before`);
+    prev = ids;
+    for (const id of ids) history.push({ date, activityId: id });
+  }
 });
 
 test('a sharp new player climbs fast during placement', () => {

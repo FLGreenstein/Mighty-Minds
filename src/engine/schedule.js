@@ -7,13 +7,18 @@
 //
 // Rules:
 //   - The plan is seeded by profile id + date: the same all day, on any screen.
-//   - An activity does not come back within 3 days, when there are other choices
-//     (in the first days the warm-up may repeat, so it is always familiar).
+//   - An activity does not come back within 3 days, when there are other choices.
+//     This rule outranks every other preference: yesterday's games never return today
+//     unless there is nothing else to play.
 //   - Areas that have had fewer turns this week are favored.
-//   - In the first 7 days anything may be new; after that, at most 1 new activity a week.
+//   - In the first 7 days anything may be new; after that, at most 1 new activity a week
+//     (unless that would mean repeating a recent one).
 //   - "Not for me" activities are never picked; favorites come up a bit more often.
 
 import { makeRng, weightedPick, daysBetween } from './random.js';
+
+// Bump when the planner changes, so today's unplayed plan is rebuilt.
+export const PLAN_VERSION = 2;
 
 export const SESSION_LENGTHS = {
   short: 3, // warm-up, 1 main, cool-down
@@ -80,12 +85,11 @@ export function planDay({
 
   // Picks one activity from `candidates`, narrowing by each preference in turn
   // but never narrowing to nothing.
-  // `firstPrefs` outrank the no-repeat rule (a familiar warm-up matters more).
-  function choose(candidates, prefs, firstPrefs = []) {
+  function choose(candidates, prefs) {
     let c = candidates.filter((a) => !chosen.includes(a));
-    if (newLeft <= 0) c = narrow(c, (a) => !isNew(a));
-    for (const p of firstPrefs) c = narrow(c, p);
+    c = narrow(c, (a) => daysSince(a) >= 2); // never yesterday's
     c = narrow(c, (a) => daysSince(a) >= NO_REPEAT_DAYS);
+    if (newLeft <= 0) c = narrow(c, (a) => !isNew(a));
     for (const p of prefs) c = narrow(c, p);
     if (!c.length) return null;
     const a = weightedPick(c, weight, rng);
@@ -100,7 +104,7 @@ export function planDay({
   const relax = pool.filter((a) => a.area === 'relax');
 
   const slots = [];
-  const warm = choose(active, [], [(a) => !isNew(a)]);
+  const warm = choose(active, [(a) => !isNew(a)]);
   if (warm) slots.push({ role: 'warmup', activityId: warm.id });
 
   const mainCount = total - 2;
@@ -113,7 +117,7 @@ export function planDay({
   const cool = choose(relax, []);
   if (cool) slots.push({ role: 'cooldown', activityId: cool.id });
 
-  return { date, sessionLength, slots };
+  return { date, sessionLength, slots, version: PLAN_VERSION };
 }
 
 // A lighter day keeps the warm-up, the first main activity and the cool-down.

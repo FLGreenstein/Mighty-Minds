@@ -1,6 +1,6 @@
-import { useMemo, useRef, useState } from 'react';
+import { useState } from 'react';
 import { makeRng } from '../engine/random.js';
-import { useSpace, Board, RoundBreak, praise, MAX_ROUNDS, ROUND_TIME_MS } from './shared.jsx';
+import { useSpace, Board, useRounds } from './shared.jsx';
 
 export const howTo = [
   'Put the numbers back in order: 1, 2, 3 across the top row, and so on, with the empty space at the end.',
@@ -53,34 +53,27 @@ export function judgeSlide(moves, scrambleMoves, gaveUp) {
   return 'down';
 }
 
-const ROW_COLORS = ['#ffd23f', '#a993ff', '#8fd3b6', '#8cc2f0', '#ffb3c6'];
+const ROW_COLORS = ['#f3dfa2', '#d9d2f3', '#cfe6d8', '#cfe0f2', '#f1d3dc'];
 
-export default function SlidingTiles({ level, onRound, onFinish, seed }) {
-  const [round, setRound] = useState(0);
-  const [lvl, setLvl] = useState(level);
-  const [n, k] = stepFor(lvl);
-  const start = useMemo(() => scramble(n, k, `${seed}|st|${round}|${lvl}`), [n, k, seed, round, lvl]);
-  const [board, setBoard] = useState(start);
+export default function SlidingTiles(props) {
+  const r = useRounds(props);
+  if (r.breakScreen) return r.breakScreen;
+  return <TileBoard key={r.key} level={r.lvl} seed={`${props.seed}|st|${r.round}`} onDone={r.endRound} />;
+}
+
+function TileBoard({ level, seed, onDone }) {
+  const [n, k] = stepFor(level);
+  const [board, setBoard] = useState(() => scramble(n, k, seed));
   const [moves, setMoves] = useState(0);
-  const [phase, setPhase] = useState('play');
-  const began = useRef(Date.now());
+  const [over, setOver] = useState(false);
   const [ref, space] = useSpace();
-  const [boardKey, setBoardKey] = useState(`${round}|${lvl}`);
-
-  // New board when the round or level changes.
-  if (boardKey !== `${round}|${lvl}`) {
-    setBoardKey(`${round}|${lvl}`);
-    setBoard(start);
-    setMoves(0);
-  }
 
   const tap = (idx) => {
-    if (phase !== 'play') return;
+    if (over) return;
     const gap = board.indexOf(0);
     const gr = Math.floor(gap / n), gc = gap % n;
     const r = Math.floor(idx / n), c = idx % n;
-    if (r !== gr && c !== gc) return;
-    if (idx === gap) return;
+    if ((r !== gr && c !== gc) || idx === gap) return;
     const b = [...board];
     const step = r === gr ? (c < gc ? -1 : 1) : (r < gr ? -n : n);
     let g = gap;
@@ -94,45 +87,35 @@ export default function SlidingTiles({ level, onRound, onFinish, seed }) {
     setBoard(b);
     const m = moves + count;
     setMoves(m);
-    if (isSolved(b)) done(m, false);
+    if (isSolved(b)) {
+      setOver(true);
+      onDone(judgeSlide(m, k, false), `${n} × ${n} board solved in ${m} moves.`);
+    }
   };
 
-  const done = (m, gaveUp) => {
-    const nl = onRound(judgeSlide(m, k, gaveUp));
-    const more = !gaveUp && round + 1 < MAX_ROUNDS && Date.now() - began.current < ROUND_TIME_MS;
-    setTimeout(() => {
-      setLvl(nl);
-      if (more) setPhase('break');
-      else onFinish({ rounds: round + 1 });
-    }, 700);
+  const giveUp = () => {
+    setOver(true);
+    onDone('down', 'No problem. The next board will be a little gentler.', { final: true });
   };
-
-  if (phase === 'break') {
-    return <RoundBreak title={praise(round)} detail={`Next board: ${stepFor(lvl)[0]} × ${stepFor(lvl)[0]}.`}
-      onNext={() => { setRound(round + 1); setPhase('play'); }}
-      onStop={() => onFinish({ rounds: round + 1 })} />;
-  }
 
   const gapPx = 8;
-  const size = Math.floor(Math.min((Math.min(space.w - 260, 700) - gapPx * (n - 1)) / n, (space.h - gapPx * (n - 1)) / n, 150));
-  const solved = isSolved(board);
+  const size = Math.floor(Math.min((Math.min(space.w - 260, 700) - gapPx * (n - 1)) / n, (space.h - gapPx * (n - 1)) / n, 140));
 
   return (
     <>
-      <p className="prompt small">Moves: {moves}</p>
+      <p className="prompt small">{n} × {n} · Moves {moves}</p>
       <Board innerRef={ref}>
         <div className="row" style={{ gap: 36, alignItems: 'center', flexWrap: 'nowrap' }}>
           <div style={{ display: 'grid', gridTemplateColumns: `repeat(${n}, ${size}px)`, gap: gapPx, padding: 10,
-            background: 'var(--purple-wash)', borderRadius: 22, border: '2px solid var(--line)' }}>
+            background: 'var(--purple-wash)', borderRadius: 14, border: '1px solid var(--line)' }}>
             {board.map((v, i) => v === 0 ? (
               <div key="gap" style={{ width: size, height: size }} />
             ) : (
               <button key={v} className="tile" onClick={() => tap(i)} aria-label={`Tile ${v}`}
                 style={{
-                  width: size, height: size, fontSize: Math.floor(size * 0.42), fontWeight: 600,
+                  width: size, height: size, fontSize: Math.floor(size * 0.4), fontWeight: 700,
                   background: ROW_COLORS[Math.floor((v - 1) / n) % ROW_COLORS.length],
-                  borderColor: v === i + 1 ? 'var(--good)' : 'rgba(22,32,61,0.25)',
-                  borderWidth: 3,
+                  borderColor: v === i + 1 ? 'var(--good)' : 'rgba(31,36,51,0.18)', borderWidth: 3,
                 }}>
                 {v}
               </button>
@@ -141,7 +124,7 @@ export default function SlidingTiles({ level, onRound, onFinish, seed }) {
           <div className="stack" style={{ alignItems: 'center', gap: 10 }}>
             <span className="muted">Goal</span>
             <Mini n={n} />
-            <button className="btn quiet" onClick={() => done(moves, true)} disabled={solved}>I'm stuck</button>
+            <button className="btn quiet" onClick={giveUp} disabled={over}>I'm stuck</button>
           </div>
         </div>
       </Board>
@@ -156,7 +139,7 @@ function Mini({ n }) {
       {solvedBoard(n).map((v) => (
         <div key={v} style={{
           width: s, height: s, borderRadius: 6, display: 'grid', placeItems: 'center',
-          fontSize: Math.floor(s * 0.45), fontWeight: 600,
+          fontSize: Math.floor(s * 0.45), fontWeight: 700,
           background: v ? ROW_COLORS[Math.floor((v - 1) / n) % ROW_COLORS.length] : 'transparent',
         }}>{v || ''}</div>
       ))}

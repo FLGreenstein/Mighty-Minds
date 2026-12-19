@@ -38,21 +38,22 @@ export function scene(seed) {
   parts.push(`<defs><linearGradient id="s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${sky.top}"/><stop offset="1" stop-color="${sky.bottom}"/></linearGradient>
     <linearGradient id="w" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7cc6fe"/><stop offset="1" stop-color="#4b9fe0"/></linearGradient></defs>`);
   parts.push(`<rect width="${W}" height="${H}" fill="url(#s)"/>`);
-  parts.push(`<circle cx="${sunX}" cy="${150 + r() * 60}" r="70" fill="${sky.sun}" opacity="0.95"/>`);
-  for (let i = 0; i < 4; i++) {
-    const x = r() * W, y = 80 + r() * 160, s = 0.7 + r() * 0.8;
+  parts.push(`<circle cx="${sunX}" cy="${90 + r() * 50}" r="60" fill="${sky.sun}" opacity="0.95"/>`);
+  for (let i = 0; i < 6; i++) {
+    const x = r() * W, y = 50 + r() * 150, s = 0.5 + r() * 0.8;
     parts.push(`<g transform="translate(${x} ${y}) scale(${s})" fill="#fff" opacity="0.9"><ellipse cx="0" cy="0" rx="70" ry="26"/><ellipse cx="-40" cy="8" rx="44" ry="20"/><ellipse cx="45" cy="6" rx="50" ry="22"/><ellipse cx="5" cy="-18" rx="40" ry="24"/></g>`);
   }
   // Far mountains
-  let d = `M0 ${H * 0.55}`;
-  for (let x = 0; x <= W; x += 100) d += ` L${x} ${H * 0.42 + r() * 90}`;
-  parts.push(`<path d="${d} L${W} ${H} L0 ${H} Z" fill="#b7a9e8" opacity="0.7"/>`);
+  let d = `M0 ${H * 0.45}`;
+  for (let x = 0; x <= W; x += 80) d += ` L${x} ${H * 0.28 + r() * 110}`;
+  parts.push(`<path d="${d} L${W} ${H} L0 ${H} Z" fill="#9d8fd6" opacity="0.85"/>`);
+  for (let i = 0; i < 5; i++) { const bx2 = r() * W, by = 120 + r() * 120; parts.push(`<path d="M${bx2 - 12} ${by} q6 -7 12 0 q6 -7 12 0" stroke="#3a3a4a" stroke-width="3" fill="none"/>`); }
   // Lake
-  parts.push(`<rect x="0" y="${H * 0.6}" width="${W}" height="${H * 0.4}" fill="url(#w)"/>`);
-  for (let i = 0; i < 10; i++) parts.push(`<rect x="${r() * W}" y="${H * 0.62 + r() * H * 0.12}" width="${40 + r() * 90}" height="4" rx="2" fill="#fff" opacity="0.45"/>`);
+  parts.push(`<rect x="0" y="${H * 0.5}" width="${W}" height="${H * 0.5}" fill="url(#w)"/>`);
+  for (let i = 0; i < 14; i++) parts.push(`<rect x="${r() * W}" y="${H * 0.52 + r() * H * 0.14}" width="${40 + r() * 90}" height="4" rx="2" fill="#fff" opacity="0.45"/>`);
   // Boat
   const bx = 150 + r() * 700;
-  parts.push(`<g transform="translate(${bx} ${H * 0.66})"><path d="M-60 0 H60 L40 26 H-40 Z" fill="#c8553d"/><path d="M0 -90 V0" stroke="#5a4636" stroke-width="5"/><path d="M4 -86 L58 -10 H4 Z" fill="#fff"/></g>`);
+  parts.push(`<g transform="translate(${bx} ${H * 0.6})"><path d="M-60 0 H60 L40 26 H-40 Z" fill="#c8553d"/><path d="M0 -90 V0" stroke="#5a4636" stroke-width="5"/><path d="M4 -86 L58 -10 H4 Z" fill="#fff"/></g>`);
   // Near hills
   const hill = (y0, amp, color) => {
     let p = `M0 ${y0}`;
@@ -63,12 +64,12 @@ export function scene(seed) {
     }
     return `<path d="${p} L${W} ${H} L0 ${H} Z" fill="${color}"/>`;
   };
-  parts.push(hill(H * 0.78, 40, hills[0]));
-  parts.push(hill(H * 0.86, 30, hills[1]));
+  parts.push(hill(H * 0.7, 45, hills[0]));
+  parts.push(hill(H * 0.82, 35, hills[1]));
   // House
   const hx = 120 + r() * 900;
   const roof = ['#c8553d', '#6a4fd6', '#2c6fb7'][Math.floor(r() * 3)];
-  parts.push(`<g transform="translate(${hx} ${H * 0.8})"><rect x="-55" y="-70" width="110" height="80" fill="#fff4e0" stroke="#5a4636" stroke-width="3"/><path d="M-70 -66 L0 -125 L70 -66 Z" fill="${roof}" stroke="#5a4636" stroke-width="3"/><rect x="-14" y="-34" width="28" height="44" fill="#8a5a3c"/><rect x="-44" y="-52" width="22" height="20" fill="#9fd3ff" stroke="#5a4636" stroke-width="2"/><rect x="22" y="-52" width="22" height="20" fill="#9fd3ff" stroke="#5a4636" stroke-width="2"/></g>`);
+  parts.push(`<g transform="translate(${hx} ${H * 0.76})"><rect x="-55" y="-70" width="110" height="80" fill="#fff4e0" stroke="#5a4636" stroke-width="3"/><path d="M-70 -66 L0 -125 L70 -66 Z" fill="${roof}" stroke="#5a4636" stroke-width="3"/><rect x="-14" y="-34" width="28" height="44" fill="#8a5a3c"/><rect x="-44" y="-52" width="22" height="20" fill="#9fd3ff" stroke="#5a4636" stroke-width="2"/><rect x="22" y="-52" width="22" height="20" fill="#9fd3ff" stroke="#5a4636" stroke-width="2"/></g>`);
   // Trees
   for (let i = 0; i < 7; i++) {
     const tx = r() * W;

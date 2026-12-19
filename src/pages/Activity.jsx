@@ -41,7 +41,7 @@ export default function Activity({ activityId }) {
   const Game = game.Component;
 
   return (
-    <div className="app">
+    <div className="app" style={{ height: '100dvh', minHeight: 0 }}>
       <div className="playbar">
         <button className="btn quiet" onClick={() => go('today')}>← Today</button>
         <div>
@@ -89,10 +89,10 @@ function FinishPanel({ act, data, startBest, next, togglePref }) {
 
   return (
     <div className="finish fadein">
-      <h2>Well done!</h2>
+      <h2>Finished</h2>
       {newBests.map(({ t, best }) => (
         <p key={t} className="levelup">
-          {TRACKS.find((x) => x.id === t).name}: you reached level {best}
+          {TRACKS.find((x) => x.id === t).name}: new best, level {best}
         </p>
       ))}
       <div className="card" style={{ width: '100%' }}>

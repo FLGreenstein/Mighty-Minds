@@ -29,7 +29,8 @@ for (const k of acceptLists) for (const w of words[k] || []) if (ok(w)) accept.a
 const seeds = {};
 for (const k of ['english/10', 'english/20']) {
   for (const w of words[k] || []) {
-    if (!ok(w) || w.length < 4 || NO_SEED.has(w)) continue;
+    if (!ok(w) || NO_SEED.has(w)) continue;
+    if (w.length === 3 && k !== 'english/10') continue; // only the most common short words
     // No repeated letters in short seeds keeps the tiles easy to read.
     (seeds[w.length] ||= new Set()).add(w);
   }
