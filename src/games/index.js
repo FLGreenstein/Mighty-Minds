@@ -19,6 +19,17 @@ import * as NumberPyramid from './NumberPyramid.jsx';
 import * as Jigsaw from './Jigsaw.jsx';
 import * as Coloring from './Coloring.jsx';
 import * as WordSearch from './WordSearch.jsx';
+import * as WhereWasIt from './WhereWasIt.jsx';
+import * as NamesFaces from './NamesFaces.jsx';
+import * as StoryRecall from './StoryRecall.jsx';
+import * as Categories from './Categories.jsx';
+import * as SynonymMatch from './SynonymMatch.jsx';
+import * as SentenceUnscramble from './SentenceUnscramble.jsx';
+import * as RhymeTime from './RhymeTime.jsx';
+import * as FollowCup from './FollowCup.jsx';
+import * as SortIt from './SortIt.jsx';
+import * as RoutePlanner from './RoutePlanner.jsx';
+import * as RecipeSteps from './RecipeSteps.jsx';
 
 const entry = (m) => ({ Component: m.default, howTo: m.howTo });
 
@@ -43,4 +54,15 @@ export const GAMES = {
   jigsaw: entry(Jigsaw),
   coloring: entry(Coloring),
   'word-search': entry(WordSearch),
+  'where-was-it': entry(WhereWasIt),
+  'names-faces': entry(NamesFaces),
+  'story-recall': entry(StoryRecall),
+  'categories': entry(Categories),
+  'synonym-match': entry(SynonymMatch),
+  'sentence-unscramble': entry(SentenceUnscramble),
+  'rhyme-time': entry(RhymeTime),
+  'follow-cup': entry(FollowCup),
+  'sort-it': entry(SortIt),
+  'route-planner': entry(RoutePlanner),
+  'recipe-steps': entry(RecipeSteps),
 };

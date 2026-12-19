@@ -146,8 +146,9 @@ function DevPanel() {
   const inToday = useMemo(() => new Set(slots.map((s) => s.activityId)), [slots]);
   const byArea = Object.keys(AREAS).map((area) => [area, BUILT.filter((a) => a.area === area)]);
   return (
-    <section className="card stack devpanel">
-      <div className="row">
+    <details className="card stack devpanel" open>
+      <summary style={{ cursor: 'pointer', fontFamily: 'var(--serif)', fontSize: '1.2rem', fontWeight: 600 }}>Developer tools</summary>
+      <div className="row" style={{ marginTop: 10 }}>
         <h2 style={{ fontSize: '1.3rem' }}>Developer mode</h2>
         <span className="muted" style={{ fontSize: '0.9rem' }}>Tap the logo 5 times to hide. {BUILT.length} activities built.</span>
         <span className="spacer" />
@@ -164,9 +165,9 @@ function DevPanel() {
             return (
               <div key={a.id} className="row devrow" style={{ gap: 10 }}>
                 <b style={{ width: 190 }}>{a.name}</b>
-                <button className={`choice ${isIn ? 'on' : ''}`} style={{ width: 190 }}
+                <button className={`choice ${isIn ? 'on' : ''}`} style={{ width: 210 }}
                   onClick={() => (isIn ? removeFromToday(a.id) : addToToday(a.id))}>
-                  {isIn ? '✓ In today · remove' : '+ Add to today'}
+                  {isIn ? '✓ In today (remove)' : '+ Add to today'}
                 </button>
                 {tr ? (
                   <>
@@ -182,6 +183,6 @@ function DevPanel() {
           })}
         </div>
       ))}
-    </section>
+    </details>
   );
 }

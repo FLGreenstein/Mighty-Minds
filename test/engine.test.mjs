@@ -130,3 +130,11 @@ test('levels stay between 1 and 20', () => {
   s = updateTrack(s, 'down', '2027-01-01');
   assert.equal(s.level, 1);
 });
+
+test('every built activity has a game, and every game has an activity', async () => {
+  const { readFileSync } = await import('node:fs');
+  const src = readFileSync(new URL('../src/games/index.js', import.meta.url), 'utf8');
+  const ids = [...src.matchAll(/^\s+'?([a-z-]+)'?: entry\(/gm)].map((m) => m[1]);
+  const built = ACTIVITIES.filter((a) => a.built).map((a) => a.id);
+  assert.deepEqual([...ids].sort(), [...built].sort());
+});

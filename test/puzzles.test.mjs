@@ -56,3 +56,11 @@ test('missing letter accepts the original word', () => {
     for (const item of makeMissing(level, `m${level}`, words)) assert.ok(fitsMissing(item.word, item, words.acceptSet));
   }
 });
+
+test('route planner finds the true shortest trip', async () => {
+  const { bestRoute, routeLength } = await import('../src/games/routeMath.js');
+  const home = { x: 0, y: 0 };
+  const stops = [{ x: 3, y: 0 }, { x: 3, y: 3 }, { x: 0, y: 3 }];
+  assert.equal(bestRoute(home, stops), 12);
+  assert.equal(routeLength(home, [stops[1], stops[0], stops[2]]), 18);
+});

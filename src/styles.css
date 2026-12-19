@@ -239,3 +239,6 @@ input.text:focus { outline: 4px solid var(--purple-soft); border-color: var(--pu
 .record { border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; background: #fff; }
 .record b { display: block; }
 .record span { color: var(--muted); font-size: 0.95rem; }
+
+/* Follow the Cup needs its motion even in calm mode (it is slower there). */
+html.calm .keep-motion { transition: left 0.85s ease-in-out, top 0.35s ease !important; }
