@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useApp } from './state.jsx';
 import Welcome from './pages/Welcome.jsx';
 import Today from './pages/Today.jsx';
@@ -21,8 +21,15 @@ function useRoute() {
 export const go = (path) => { window.location.hash = `#/${path}`; };
 
 export default function App() {
-  const { data } = useApp();
+  const { data, toggleDev } = useApp();
   const [page, arg] = useRoute();
+  const taps = useRef([]);
+  // Secret dev switch: tap the logo 5 times within 3 seconds.
+  const tapLogo = () => {
+    const now = Date.now();
+    taps.current = [...taps.current.filter((t) => now - t < 3000), now];
+    if (taps.current.length >= 5) { taps.current = []; toggleDev(); }
+  };
 
   if (!data.profile) return <Welcome />;
   if (page === 'play' && arg) return <Activity key={arg} activityId={arg} />;
@@ -31,9 +38,10 @@ export default function App() {
   return (
     <div className="app">
       <header className="topbar">
-        <div className="brand">
+        <div className="brand" onClick={tapLogo} style={{ userSelect: 'none' }}>
           <img src="/logo.svg" alt="" />
           Mighty Minds
+          {data.settings.dev && <span className="devtag">DEV</span>}
         </div>
         <nav aria-label="Main">
           <NavBtn to="today" page={page}>Today</NavBtn>

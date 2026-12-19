@@ -38,8 +38,9 @@ export function AppProvider({ children }) {
       ensureDay: () =>
         run((d) => {
           if (d.days[date]?.plan) return;
+          const reroll = d.rerolls?.[date] || 0;
           const plan = planDay({
-            profileId: d.profile.id,
+            profileId: reroll ? `${d.profile.id}#${reroll}` : d.profile.id,
             date,
             startDate: d.profile.startDate,
             history: d.history,
@@ -49,6 +50,20 @@ export function AppProvider({ children }) {
             sessionLength: d.settings.sessionLength,
           });
           d.days[date] = { plan, lighter: false, done: [] };
+        }),
+
+      // Developer tools (secret: tap the logo 5 times).
+      toggleDev: () => run((d) => { d.settings.dev = !d.settings.dev; }),
+      newWorkout: () =>
+        run((d) => {
+          d.rerolls = { ...(d.rerolls || {}), [date]: ((d.rerolls || {})[date] || 0) + 1 };
+          delete d.days[date];
+        }),
+      setTrackLevel: (trackId, level) =>
+        run((d) => {
+          const cur = d.levels[trackId] || newTrack();
+          const lv = Math.max(1, Math.min(20, level));
+          d.levels[trackId] = { ...cur, level: lv, best: Math.max(cur.best || 1, lv), misses: Math.max(cur.misses || 0, 2), day: null };
         }),
 
       setLighter: (on) => run((d) => { if (d.days[date]) d.days[date].lighter = on; }),

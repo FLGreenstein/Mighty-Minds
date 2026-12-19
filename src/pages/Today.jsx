@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { useApp, finishedDays } from '../state.jsx';
-import { byId, AREAS } from '../config/activities.js';
+import { byId, AREAS, BUILT } from '../config/activities.js';
+import { TRACKS } from '../config/tracks.js';
 import { addDays, daysBetween } from '../engine/random.js';
 import { Garden } from '../components/common.jsx';
 import { go } from '../App.jsx';
@@ -33,6 +34,8 @@ export default function Today() {
           ? "Here's your first workout. Everything starts easy and grows with you."
           : `Here's today's workout: ${slots.length} activities, about ${slots.length * 2} minutes.`}</p>
       </section>
+
+      {data.settings.dev && <DevPanel />}
 
       <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1.35fr) minmax(0, 1fr)', gap: 22 }} className="today-grid">
         <section className="card stack">
@@ -116,5 +119,37 @@ function Week({ date, finished }) {
         );
       })}
     </div>
+  );
+}
+
+function DevPanel() {
+  const { data, newWorkout, setTrackLevel } = useApp();
+  return (
+    <section className="card stack devpanel">
+      <div className="row">
+        <h2 style={{ fontSize: '1.3rem' }}>Developer mode</h2>
+        <span className="muted" style={{ fontSize: '0.9rem' }}>Tap the logo 5 times to hide this.</span>
+        <span className="spacer" />
+        <button className="btn" onClick={newWorkout}>New workout for today</button>
+      </div>
+      {BUILT.map((a) => {
+        const tr = a.tracks[0];
+        const lvl = tr ? data.levels[tr]?.level || 1 : null;
+        return (
+          <div key={a.id} className="row" style={{ gap: 10 }}>
+            <b style={{ width: 170 }}>{a.name}</b>
+            {tr ? (
+              <>
+                <button className="choice" onClick={() => setTrackLevel(tr, lvl - 1)} aria-label="Level down">−</button>
+                <span style={{ width: 260, textAlign: 'center' }}>Level {lvl} <span className="muted">({TRACKS.find((t) => t.id === tr).name})</span></span>
+                <button className="choice" onClick={() => setTrackLevel(tr, lvl + 1)} aria-label="Level up">+</button>
+                <button className="choice" onClick={() => setTrackLevel(tr, 20)}>20</button>
+              </>
+            ) : <span className="muted" style={{ width: 330 }}>No levels (relax puzzle)</span>}
+            <button className="btn primary" style={{ marginLeft: 'auto' }} onClick={() => go(`play/${a.id}`)}>Play</button>
+          </div>
+        );
+      })}
+    </section>
   );
 }

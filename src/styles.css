@@ -219,3 +219,5 @@ input.text:focus { outline: 4px solid var(--purple-soft); border-color: var(--pu
   .slot .area { display: none; }
   .slot .badge { width: 44px; height: 44px; }
 }
+.devtag { font-size: 0.7rem; background: #16203d; color: #ffd23f; padding: 2px 8px; border-radius: 8px; letter-spacing: 0.08em; }
+.devpanel { border: 2px dashed #16203d; background: #fffbe8; }
