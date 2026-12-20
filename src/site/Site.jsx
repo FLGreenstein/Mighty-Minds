@@ -112,7 +112,7 @@ function Home({ signedIn }) {
             const list = BUILT.filter((x) => x.area === id);
             return (
               <div key={id} className="card area">
-                <div className="row" style={{ gap: 10 }}><span className="dot" style={{ background: a.color }} /><b>{a.name}</b></div>
+                <div className="row" style={{ gap: 10 }}><span className="swatch" style={{ background: a.color }} /><b>{a.name}</b></div>
                 <span className="muted">{list.slice(0, 4).map((x) => x.name).join(', ')}{list.length > 4 ? `, and ${list.length - 4} more` : ''}</span>
               </div>
             );
@@ -251,7 +251,7 @@ function Activities({ signedIn }) {
       {Object.entries(AREAS).map(([id, a], i) => (
         <Section key={id} tint={i % 2 === 0}>
           <div className="row" style={{ gap: 12, marginBottom: 16 }}>
-            <span className="dot" style={{ background: a.color, width: 18, height: 18 }} />
+            <span className="swatch" style={{ background: a.color, width: 18, height: 18 }} />
             <h2 className="site-h2" style={{ margin: 0 }}>{a.name}</h2>
           </div>
           <div className="actgrid">
