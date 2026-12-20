@@ -69,7 +69,7 @@ export default function Welcome() {
             </div>
           </div>
         </div>
-        <button className="btn primary big" onClick={() => createProfile(name)}>Start my first day</button>
+        <button className="btn primary big" onClick={() => { createProfile(name); window.location.hash = '#/today'; }}>Start my first day</button>
       </div>
     </div>
   );

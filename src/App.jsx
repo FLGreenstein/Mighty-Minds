@@ -6,9 +6,10 @@ import Activity from './pages/Activity.jsx';
 import Levels from './pages/Levels.jsx';
 import Settings from './pages/Settings.jsx';
 import Done from './pages/Done.jsx';
+import Site from './site/Site.jsx';
 
 function useRoute() {
-  const read = () => (window.location.hash.replace(/^#\/?/, '') || 'today').split('/');
+  const read = () => (window.location.hash.replace(/^#\/?/, '') || '').split('/');
   const [route, setRoute] = useState(read);
   useEffect(() => {
     const on = () => { setRoute(read()); window.scrollTo(0, 0); };
@@ -31,7 +32,9 @@ export default function App() {
     if (taps.current.length >= 5) { taps.current = []; toggleDev(); }
   };
 
-  if (!data.profile) return <Welcome />;
+  // Public site: everything about Mighty Minds. New visitors land here.
+  if (page === 'about') return <Site page={arg || ''} />;
+  if (!data.profile) return page === 'start' ? <Welcome /> : <Site page="" />;
   if (page === 'play' && arg) return <Activity key={arg} activityId={arg} />;
   if (page === 'done') return <Done />;
 
@@ -47,6 +50,7 @@ export default function App() {
           <NavBtn to="today" page={page}>Today</NavBtn>
           <NavBtn to="levels" page={page}>My progress</NavBtn>
           <NavBtn to="settings" page={page}>Comfort settings</NavBtn>
+          <NavBtn to="about" page={page}>About</NavBtn>
         </nav>
       </header>
       {page === 'levels' ? <Levels /> : page === 'settings' ? <Settings /> : <Today />}
@@ -55,7 +59,7 @@ export default function App() {
 }
 
 function NavBtn({ to, page, children }) {
-  const active = page === to || (to === 'today' && !['levels', 'settings'].includes(page));
+  const active = page === to || (to === 'today' && !['levels', 'settings', 'about'].includes(page));
   return (
     <button className={`navbtn ${active ? 'active' : ''}`} onClick={() => go(to)} aria-current={active ? 'page' : undefined}>
       {children}
